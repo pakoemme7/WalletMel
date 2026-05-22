@@ -1,0 +1,44 @@
+<svg width="512" height="512" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+  <rect width="130" height="130" rx="28" fill="#0d0d0d"/>
+  <rect x="10" y="10" width="80" height="110" rx="4" fill="#5c3800" opacity="0.8"/>
+  <rect x="10" y="10" width="80" height="110" rx="4" fill="#c97d00" opacity="0.25"/>
+  <ellipse cx="30" cy="105" rx="14" ry="5" fill="#b8860b"/>
+  <rect x="16" y="82" width="28" height="23" rx="2" fill="#DAA520"/>
+  <ellipse cx="30" cy="82" rx="14" ry="5" fill="#FFD700"/>
+  <ellipse cx="30" cy="77" rx="14" ry="5" fill="#c8960a"/>
+  <rect x="16" y="60" width="28" height="17" rx="2" fill="#DAA520"/>
+  <ellipse cx="30" cy="60" rx="14" ry="5" fill="#FFD700"/>
+  <ellipse cx="30" cy="55" rx="14" ry="5" fill="#b8860b"/>
+  <ellipse cx="62" cy="108" rx="11" ry="4" fill="#b8860b"/>
+  <rect x="51" y="90" width="22" height="18" rx="2" fill="#DAA520"/>
+  <ellipse cx="62" cy="90" rx="11" ry="4" fill="#FFD700"/>
+  <ellipse cx="62" cy="86" rx="11" ry="4" fill="#c8960a"/>
+  <rect x="14" y="28" width="36" height="22" rx="3" fill="#1a6b1a"/>
+  <rect x="16" y="30" width="32" height="18" rx="2" fill="#228b22" opacity="0.8"/>
+  <rect x="12" y="32" width="36" height="22" rx="3" fill="#155215"/>
+  <rect x="14" y="34" width="32" height="18" rx="2" fill="#1e7a1e" opacity="0.8"/>
+  <rect x="24" y="37" width="10" height="10" rx="1" fill="#2aaa2a" opacity="0.5"/>
+  <rect x="62" y="8" width="58" height="114" rx="7" fill="#222244"/>
+  <rect x="64" y="10" width="54" height="110" rx="6" fill="#2e2e55"/>
+  <rect x="64" y="10" width="54" height="110" rx="6" fill="none" stroke="#7070aa" stroke-width="1.5"/>
+  <rect x="58" y="8" width="8" height="114" fill="#111133"/>
+  <circle cx="74" cy="24" r="5.5" fill="#44447a"/>
+  <circle cx="74" cy="24" r="3.5" fill="#6666aa"/>
+  <circle cx="110" cy="24" r="5.5" fill="#44447a"/>
+  <circle cx="110" cy="24" r="3.5" fill="#6666aa"/>
+  <circle cx="74" cy="106" r="5.5" fill="#44447a"/>
+  <circle cx="74" cy="106" r="3.5" fill="#6666aa"/>
+  <circle cx="110" cy="106" r="5.5" fill="#44447a"/>
+  <circle cx="110" cy="106" r="3.5" fill="#6666aa"/>
+  <circle cx="91" cy="65" r="21" fill="none" stroke="#8888cc" stroke-width="2.5"/>
+  <circle cx="91" cy="65" r="13" fill="none" stroke="#8888cc" stroke-width="2"/>
+  <circle cx="91" cy="65" r="5" fill="#8888cc"/>
+  <line x1="91" y1="44" x2="91" y2="52" stroke="#8888cc" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="91" y1="78" x2="91" y2="86" stroke="#8888cc" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="70" y1="65" x2="78" y2="65" stroke="#8888cc" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="104" y1="65" x2="112" y2="65" stroke="#8888cc" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="76" y1="50" x2="81" y2="55" stroke="#8888cc" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="101" y1="75" x2="106" y2="80" stroke="#8888cc" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="106" y1="50" x2="101" y2="55" stroke="#8888cc" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="81" y1="75" x2="76" y2="80" stroke="#8888cc" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

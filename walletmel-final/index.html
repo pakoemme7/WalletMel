@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Wallet Mel"/>
+<meta name="theme-color" content="#000000"/>
+<link rel="manifest" href="manifest.json"/>
+<title>Wallet Mel</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#000;
+  --c1:#00FFB2;
+  --c2:#7B61FF;
+  --c3:#FF6B6B;
+  --c4:#FFD166;
+  --surface:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.07);
+  --text:#fff;
+  --muted:rgba(255,255,255,0.38);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;background:#000;font-family:'Syne',sans-serif;color:#fff;overflow:hidden;}
+
+/* ── CANVAS BG ── */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;height:100%;position:relative;z-index:1;}
+.screens{flex:1;overflow:hidden;position:relative;}
+.screen{position:absolute;inset:0;overflow-y:auto;display:none;padding-bottom:calc(var(--safe-bot) + 80px);scrollbar-width:none;}
+.screen::-webkit-scrollbar{display:none;}
+.screen.active{display:block;}
+
+/* ── TAB BAR ── */
+.tabbar{
+  display:flex;
+  background:rgba(0,0,0,0.85);
+  border-top:0.5px solid rgba(0,255,178,0.15);
+  padding-bottom:var(--safe-bot);
+  flex-shrink:0;
+  backdrop-filter:blur(30px);
+  position:relative;
+  z-index:10;
+}
+.tabbar::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--c1),var(--c2),var(--c1),transparent);
+  opacity:0.5;
+}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:12px 0 8px;gap:5px;border:none;background:none;
+  color:rgba(255,255,255,0.25);font-family:'Syne',sans-serif;
+  font-size:9px;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;transition:all 0.3s;
+}
+.tab svg{width:22px;height:22px;transition:all 0.3s;}
+.tab.active{color:var(--c1);}
+.tab.active svg{filter:drop-shadow(0 0 6px var(--c1));}
+
+/* ── HOME ── */
+.home-header{
+  padding:calc(var(--safe-top) + 20px) 24px 0;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.home-brand{font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:var(--muted);}
+.home-date{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);}
+
+.saldo-hero{
+  padding:20px 24px 24px;
+  text-align:center;
+  position:relative;
+}
+.saldo-hero::before{
+  content:'';
+  position:absolute;top:-60px;left:50%;transform:translateX(-50%);
+  width:300px;height:300px;
+  background:radial-gradient(circle,rgba(0,255,178,0.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+.saldo-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.2em;
+  color:var(--c1);text-transform:uppercase;
+  border:1px solid rgba(0,255,178,0.25);
+  padding:4px 12px;border-radius:20px;
+  margin-bottom:14px;
+  background:rgba(0,255,178,0.04);
+}
+.saldo-tag::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--c1);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.saldo-number{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:58px;
+  letter-spacing:-3px;line-height:1;
+  background:linear-gradient(135deg,#fff 0%,rgba(255,255,255,0.7) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.saldo-number.neg{
+  background:linear-gradient(135deg,var(--c3),#ff9999);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+.saldo-sub{display:flex;justify-content:center;gap:20px;margin-top:16px;}
+.saldo-sub-item{display:flex;align-items:center;gap:7px;}
+.saldo-sub-dot{width:6px;height:6px;border-radius:50%;}
+.saldo-sub-label{font-size:11px;color:var(--muted);letter-spacing:0.05em;}
+.saldo-sub-val{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;}
+
+/* ── SPARKLINE CARD ── */
+.home-chart-section{padding:0 16px 16px;}
+.glass-card{
+  background:rgba(255,255,255,0.03);
+  border:0.5px solid rgba(255,255,255,0.08);
+  border-radius:20px;
+  overflow:hidden;
+  backdrop-filter:blur(10px);
+  position:relative;
+}
+.glass-card::before{
+  content:'';position:absolute;inset:0;border-radius:20px;
+  background:linear-gradient(135deg,rgba(255,255,255,0.04) 0%,transparent 60%);
+  pointer-events:none;
+}
+.card-header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 10px;}
+.card-title{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);}
+.card-badge{font-family:'Space Mono',monospace;font-size:9px;color:var(--c1);background:rgba(0,255,178,0.1);padding:3px 8px;border-radius:10px;}
+
+/* ── MINI STATS ROW ── */
+.mini-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 12px;}
+.mini-card{
+  background:rgba(255,255,255,0.03);
+  border:0.5px solid rgba(255,255,255,0.07);
+  border-radius:16px;padding:16px;
+  position:relative;overflow:hidden;
+}
+.mini-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  border-radius:0 0 16px 16px;
+}
+.mini-card.in::after{background:linear-gradient(90deg,transparent,var(--c1),transparent);}
+.mini-card.out::after{background:linear-gradient(90deg,transparent,var(--c3),transparent);}
+.mini-label{font-size:9px;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:8px;}
+.mini-label.in{color:var(--c1);}
+.mini-label.out{color:var(--c3);}
+.mini-val{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;}
+.mini-val.in{color:#fff;}
+.mini-val.out{color:#fff;}
+
+/* ── TX LIST ── */
+.section-title-row{display:flex;justify-content:space-between;align-items:center;padding:8px 20px 10px;}
+.section-title{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);}
+.section-count{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);}
+.tx-list{padding:0 16px;display:flex;flex-direction:column;gap:7px;}
+.tx-item{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 14px;
+  background:rgba(255,255,255,0.03);
+  border:0.5px solid rgba(255,255,255,0.06);
+  border-radius:16px;
+  position:relative;overflow:hidden;
+  transition:background 0.2s;
+}
+.tx-item::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;border-radius:1px;
+}
+.tx-item.in::before{background:var(--c1);box-shadow:0 0 8px var(--c1);}
+.tx-item.out::before{background:var(--c3);box-shadow:0 0 8px var(--c3);}
+.tx-icon{
+  width:38px;height:38px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;
+}
+.tx-icon.in{background:rgba(0,255,178,0.08);}
+.tx-icon.out{background:rgba(255,107,107,0.08);}
+.tx-body{flex:1;min-width:0;}
+.tx-desc{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-0.2px;}
+.tx-cat{font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:0.05em;}
+.tx-right{text-align:right;flex-shrink:0;}
+.tx-amount{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;}
+.tx-amount.in{color:var(--c1);}
+.tx-amount.out{color:var(--c3);}
+.tx-date{font-size:10px;color:rgba(255,255,255,0.2);margin-top:2px;font-family:'Space Mono',monospace;}
+.tx-del{background:none;border:none;color:rgba(255,255,255,0.15);font-size:18px;cursor:pointer;padding:4px 0 4px 8px;transition:color 0.2s;}
+.tx-del:active{color:var(--c3);}
+.empty{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:0.5;}
+.empty p{font-size:13px;line-height:1.6;}
+
+/* ── AGGIUNGI ── */
+.form-screen{padding:calc(var(--safe-top) + 24px) 20px 20px;}
+.screen-title{
+  font-size:32px;font-weight:800;letter-spacing:-1px;margin-bottom:6px;
+  background:linear-gradient(135deg,#fff,rgba(255,255,255,0.5));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.screen-sub{font-size:12px;color:var(--muted);margin-bottom:28px;letter-spacing:0.05em;}
+
+.type-toggle{
+  display:flex;background:rgba(255,255,255,0.04);
+  border:0.5px solid rgba(255,255,255,0.08);
+  border-radius:16px;padding:4px;margin-bottom:24px;
+}
+.type-btn{
+  flex:1;padding:12px;border:none;border-radius:12px;
+  font-family:'Syne',sans-serif;font-size:13px;font-weight:700;
+  letter-spacing:0.05em;cursor:pointer;background:transparent;
+  color:var(--muted);transition:all 0.25s;
+}
+.type-btn.on-in{background:rgba(0,255,178,0.12);color:var(--c1);box-shadow:0 0 20px rgba(0,255,178,0.1);}
+.type-btn.on-out{background:rgba(255,107,107,0.12);color:var(--c3);box-shadow:0 0 20px rgba(255,107,107,0.1);}
+
+.field{margin-bottom:16px;}
+.field label{
+  display:block;font-size:9px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:0.15em;margin-bottom:8px;
+}
+.field input,.field select{
+  width:100%;
+  background:rgba(255,255,255,0.04);
+  border:0.5px solid rgba(255,255,255,0.1);
+  border-radius:14px;padding:15px 16px;color:#fff;
+  font-family:'Syne',sans-serif;font-size:15px;outline:none;
+  transition:border-color 0.2s,background 0.2s;-webkit-appearance:none;
+}
+.field input:focus,.field select:focus{
+  border-color:rgba(0,255,178,0.4);
+  background:rgba(0,255,178,0.04);
+}
+.field input::placeholder{color:rgba(255,255,255,0.15);}
+.field select option{background:#0d0d0d;}
+.amount-wrap{position:relative;}
+.amount-wrap input{
+  font-family:'Syne',sans-serif;font-size:36px;font-weight:800;
+  letter-spacing:-1px;text-align:center;padding:20px 16px;
+}
+.amount-unit{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  font-size:11px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;
+}
+
+.submit-btn{
+  width:100%;padding:18px;border-radius:16px;border:none;
+  background:linear-gradient(135deg,var(--c1),#00d494);
+  color:#000;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;
+  letter-spacing:0.05em;cursor:pointer;margin-top:10px;
+  box-shadow:0 0 30px rgba(0,255,178,0.25);
+  transition:all 0.2s;
+}
+.submit-btn:active{transform:scale(0.98);opacity:0.9;}
+
+/* ── STATISTICHE ── */
+.stats-screen{padding:calc(var(--safe-top) + 24px) 20px 20px;}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-mini{
+  background:rgba(255,255,255,0.03);
+  border:0.5px solid rgba(255,255,255,0.07);
+  border-radius:16px;padding:16px;text-align:center;
+}
+.stat-mini-val{font-family:'Space Mono',monospace;font-size:18px;font-weight:700;margin-bottom:4px;}
+.stat-mini-lbl{font-size:9px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;}
+
+.chart-card{
+  background:rgba(255,255,255,0.03);
+  border:0.5px solid rgba(255,255,255,0.07);
+  border-radius:20px;padding:18px;margin-bottom:14px;
+}
+.chart-card-title{
+  font-size:9px;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.chart-card-title::before{
+  content:'';width:20px;height:1px;
+  background:linear-gradient(90deg,var(--c1),transparent);
+}
+.pie-row{display:flex;align-items:center;gap:16px;}
+.legend{flex:1;}
+.legend-item{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.legend-dot{width:7px;height:7px;border-radius:2px;flex-shrink:0;}
+.legend-name{font-size:12px;flex:1;color:rgba(255,255,255,0.75);}
+.legend-pct{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;}
+
+.top-cat{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.top-cat-rank{
+  font-family:'Space Mono',monospace;font-size:10px;
+  color:var(--muted);width:16px;text-align:center;flex-shrink:0;
+}
+.top-cat-emoji{font-size:20px;flex-shrink:0;}
+.top-cat-info{flex:1;min-width:0;}
+.top-cat-name{font-size:13px;font-weight:700;margin-bottom:4px;}
+.top-cat-bar{height:3px;background:rgba(255,255,255,0.06);border-radius:2px;}
+.top-cat-fill{height:3px;border-radius:2px;transition:width 0.7s ease;}
+.top-cat-val{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;text-align:right;flex-shrink:0;}
+
+/* ── IMPOSTAZIONI ── */
+.settings-screen{padding:calc(var(--safe-top) + 24px) 20px 20px;}
+.settings-group{margin-bottom:28px;}
+.settings-group-title{
+  font-size:9px;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.settings-group-title::before{content:'';width:16px;height:1px;background:var(--c2);}
+
+.cat-item{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,0.03);border:0.5px solid rgba(255,255,255,0.06);
+  border-radius:14px;padding:12px 14px;margin-bottom:7px;
+}
+.cat-item-emoji{font-size:18px;width:30px;text-align:center;flex-shrink:0;}
+.cat-item-name{flex:1;font-size:14px;font-weight:700;}
+.cat-item-type{
+  font-size:9px;letter-spacing:0.1em;text-transform:uppercase;
+  padding:3px 9px;border-radius:20px;
+}
+.cat-item-type.in{background:rgba(0,255,178,0.1);color:var(--c1);}
+.cat-item-type.out{background:rgba(255,107,107,0.1);color:var(--c3);}
+.cat-del{background:none;border:none;color:rgba(255,255,255,0.12);font-size:18px;cursor:pointer;padding:4px;transition:color 0.2s;}
+.cat-del:active{color:var(--c3);}
+
+.new-cat-box{
+  background:rgba(123,97,255,0.06);
+  border:0.5px solid rgba(123,97,255,0.2);
+  border-radius:16px;padding:16px;margin-top:10px;
+}
+.new-cat-type-row{display:flex;gap:8px;margin-bottom:12px;}
+.nc-typebtn{
+  flex:1;padding:10px;border:none;border-radius:10px;
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:700;
+  cursor:pointer;background:rgba(255,255,255,0.04);color:var(--muted);transition:all 0.2s;
+}
+.nc-typebtn.on-in{background:rgba(0,255,178,0.1);color:var(--c1);}
+.nc-typebtn.on-out{background:rgba(255,107,107,0.1);color:var(--c3);}
+.new-cat-inputs{display:grid;grid-template-columns:56px 1fr;gap:8px;margin-bottom:10px;}
+.nc-input{
+  background:rgba(255,255,255,0.05);border:0.5px solid rgba(255,255,255,0.1);
+  border-radius:12px;padding:12px;color:#fff;outline:none;
+  font-family:'Syne',sans-serif;font-size:15px;width:100%;
+  transition:border-color 0.2s;
+}
+.nc-input:focus{border-color:rgba(123,97,255,0.5);}
+.nc-input::placeholder{color:rgba(255,255,255,0.15);}
+.nc-emoji{text-align:center;font-size:20px;}
+.add-cat-btn{
+  width:100%;padding:12px;border-radius:12px;border:none;
+  background:rgba(123,97,255,0.15);color:var(--c2);
+  font-family:'Syne',sans-serif;font-size:13px;font-weight:700;
+  letter-spacing:0.05em;cursor:pointer;transition:all 0.2s;
+}
+.add-cat-btn:active{opacity:0.7;}
+
+.danger-btn{
+  width:100%;padding:14px;border-radius:14px;
+  border:0.5px solid rgba(255,107,107,0.2);
+  background:rgba(255,107,107,0.06);
+  color:var(--c3);font-family:'Syne',sans-serif;
+  font-size:13px;font-weight:700;letter-spacing:0.05em;
+  cursor:pointer;transition:all 0.2s;
+}
+.ver-tag{text-align:center;padding:24px 0 8px;font-family:'Space Mono',monospace;font-size:10px;color:rgba(255,255,255,0.12);letter-spacing:0.15em;}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div id="app">
+  <div class="screens">
+
+    <!-- ── HOME ── -->
+    <div class="screen active" id="screen-home">
+      <div class="home-header">
+        <div class="home-brand">Wallet Mel</div>
+        <div class="home-date" id="home-date"></div>
+      </div>
+      <div class="saldo-hero">
+        <div class="saldo-tag">Saldo totale</div>
+        <div class="saldo-number" id="saldo-val">0,00</div>
+        <div class="saldo-sub">
+          <div class="saldo-sub-item">
+            <span class="saldo-sub-dot" style="background:var(--c1);box-shadow:0 0 6px var(--c1);"></span>
+            <span class="saldo-sub-label">Entrate</span>
+            <span class="saldo-sub-val" style="color:var(--c1);" id="sub-in">0</span>
+          </div>
+          <div class="saldo-sub-item">
+            <span class="saldo-sub-dot" style="background:var(--c3);box-shadow:0 0 6px var(--c3);"></span>
+            <span class="saldo-sub-label">Uscite</span>
+            <span class="saldo-sub-val" style="color:var(--c3);" id="sub-out">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- sparkline -->
+      <div class="home-chart-section">
+        <div class="glass-card">
+          <div class="card-header">
+            <span class="card-title">Andamento 6 mesi</span>
+            <span class="card-badge" id="trend-badge">+0%</span>
+          </div>
+          <div style="padding:0 12px 16px;height:110px;">
+            <canvas id="chart-spark" style="width:100%;height:100%;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-row">
+        <div class="mini-card in">
+          <div class="mini-label in">↑ Entrate</div>
+          <div class="mini-val in" id="tot-in">€0</div>
+        </div>
+        <div class="mini-card out">
+          <div class="mini-label out">↓ Uscite</div>
+          <div class="mini-val out" id="tot-out">€0</div>
+        </div>
+      </div>
+
+      <div class="section-title-row">
+        <span class="section-title">Movimenti recenti</span>
+        <span class="section-count" id="tx-count">0 voci</span>
+      </div>
+      <div class="tx-list" id="home-tx-list"></div>
+    </div>
+
+    <!-- ── AGGIUNGI ── -->
+    <div class="screen" id="screen-add">
+      <div class="form-screen">
+        <div class="screen-title">Nuovo<br>movimento</div>
+        <div class="screen-sub">Registra entrate e uscite</div>
+        <div class="type-toggle">
+          <button class="type-btn on-in" id="btn-in" onclick="setType('entrata')">↑ Entrata</button>
+          <button class="type-btn" id="btn-out" onclick="setType('uscita')">↓ Uscita</button>
+        </div>
+        <div class="field">
+          <label>Importo</label>
+          <div class="amount-wrap">
+            <input type="number" id="f-importo" placeholder="0" min="0" step="0.01" inputmode="decimal"/>
+            <span class="amount-unit">EUR</span>
+          </div>
+        </div>
+        <div class="field"><label>Descrizione</label><input type="text" id="f-desc" placeholder="Es. Stipendio di maggio"/></div>
+        <div class="field"><label>Categoria</label><select id="f-cat"></select></div>
+        <div class="field"><label>Data</label><input type="date" id="f-data"/></div>
+        <div class="field"><label>Note</label><input type="text" id="f-note" placeholder="Opzionale..."/></div>
+        <button class="submit-btn" onclick="addTx()">REGISTRA MOVIMENTO</button>
+      </div>
+    </div>
+
+    <!-- ── STATISTICHE ── -->
+    <div class="screen" id="screen-stats">
+      <div class="stats-screen">
+        <div class="screen-title">Statistiche</div>
+        <div class="screen-sub" id="stats-period"></div>
+
+        <div class="stat-grid">
+          <div class="stat-mini">
+            <div class="stat-mini-val" style="color:var(--c1);" id="st-entrate">€0</div>
+            <div class="stat-mini-lbl">Entrate tot.</div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-mini-val" style="color:var(--c3);" id="st-uscite">€0</div>
+            <div class="stat-mini-lbl">Uscite tot.</div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-mini-val" style="color:var(--c4);" id="st-txcount">0</div>
+            <div class="stat-mini-lbl">Movimenti</div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-mini-val" style="color:var(--c2);" id="st-media">€0</div>
+            <div class="stat-mini-lbl">Media uscita</div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-title">Entrate vs Uscite mensili</div>
+          <div style="height:200px;"><canvas id="chart-bar"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-title">Distribuzione uscite</div>
+          <div class="pie-row">
+            <div style="width:160px;height:160px;flex-shrink:0;"><canvas id="chart-pie-out"></canvas></div>
+            <div class="legend" id="legend-out"></div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-title">Distribuzione entrate</div>
+          <div class="pie-row">
+            <div style="width:160px;height:160px;flex-shrink:0;"><canvas id="chart-pie-in"></canvas></div>
+            <div class="legend" id="legend-in"></div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-title">Top categorie uscite</div>
+          <div id="top-cats"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── IMPOSTAZIONI ── -->
+    <div class="screen" id="screen-settings">
+      <div class="settings-screen">
+        <div class="screen-title">Impostazioni</div>
+        <div class="screen-sub">Personalizza Wallet Mel</div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">Categorie</div>
+          <div id="cat-list"></div>
+          <div class="new-cat-box">
+            <div class="new-cat-type-row">
+              <button class="nc-typebtn on-in" id="nc-in" onclick="setNCType('entrata')">↑ Entrata</button>
+              <button class="nc-typebtn" id="nc-out" onclick="setNCType('uscita')">↓ Uscita</button>
+            </div>
+            <div class="new-cat-inputs">
+              <input class="nc-input nc-emoji" id="nc-emoji" type="text" placeholder="🏷️" maxlength="2"/>
+              <input class="nc-input" id="nc-name" type="text" placeholder="Nome categoria..."/>
+            </div>
+            <button class="add-cat-btn" onclick="addCat()">+ AGGIUNGI CATEGORIA</button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">Dati</div>
+          <button class="danger-btn" onclick="clearAll()">ELIMINA TUTTI I DATI</button>
+        </div>
+        <div class="ver-tag">WALLET MEL · v2.0</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="tabbar">
+    <button class="tab active" onclick="goTab('home',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </button>
+    <button class="tab" onclick="goTab('add',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Aggiungi
+    </button>
+    <button class="tab" onclick="goTab('stats',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Statistiche
+    </button>
+    <button class="tab" onclick="goTab('settings',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Impostazioni
+    </button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── BACKGROUND PARTICLES ──
+(function(){
+  const c=document.getElementById('bg-canvas');
+  const ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  for(let i=0;i<55;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,r:Math.random()*1.2+.3});
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;
+      if(p.y<0||p.y>H)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,255,178,0.35)';ctx.fill();
+    });
+    pts.forEach((a,i)=>{pts.slice(i+1).forEach(b=>{
+      const d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<100){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle=`rgba(0,255,178,${0.06*(1-d/100)})`;ctx.lineWidth=.5;ctx.stroke();}
+    });});
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── DATA ──
+const DEFAULT_CATS={
+  entrata:[{e:'💼',n:'Stipendio'},{e:'💻',n:'Freelance'},{e:'📈',n:'Investimenti'},{e:'🎁',n:'Regalo'},{e:'↩️',n:'Rimborso'},{e:'🏠',n:'Affitto ricevuto'},{e:'➕',n:'Altro'}],
+  uscita:[{e:'🏠',n:'Casa'},{e:'🛒',n:'Spesa'},{e:'🚗',n:'Trasporti'},{e:'⚕️',n:'Salute'},{e:'🎬',n:'Intrattenimento'},{e:'📱',n:'Abbonamenti'},{e:'👗',n:'Abbigliamento'},{e:'🍽️',n:'Ristorante'},{e:'✈️',n:'Viaggi'},{e:'🧾',n:'Tasse'},{e:'💡',n:'Utenze'},{e:'➖',n:'Altro'}]
+};
+let txs=JSON.parse(localStorage.getItem('wm2_txs')||'[]');
+let cats=JSON.parse(localStorage.getItem('wm2_cats')||JSON.stringify(DEFAULT_CATS));
+let currentType='entrata',newCatType='entrata';
+let charts={};
+
+function save(){localStorage.setItem('wm2_txs',JSON.stringify(txs));localStorage.setItem('wm2_cats',JSON.stringify(cats));}
+function fmt(n){return '€'+Math.abs(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtS(n){return n>=1000?'€'+(n/1000).toFixed(1)+'k':'€'+Math.round(n);}
+function getE(name,type){return (cats[type]||[]).find(c=>c.n===name)?.e||'💰';}
+
+// date
+const now=new Date();
+document.getElementById('home-date').textContent=now.toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'2-digit'}).toUpperCase();
+
+// ── NAV ──
+function goTab(name,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  if(name==='stats')renderStats();
+  if(name==='settings')renderCats();
+  if(name==='home')renderHome();
+}
+
+// ── TYPE ──
+function setType(t){
+  currentType=t;
+  document.getElementById('btn-in').className='type-btn'+(t==='entrata'?' on-in':'');
+  document.getElementById('btn-out').className='type-btn'+(t==='uscita'?' on-out':'');
+  updateSel();
+}
+function updateSel(){
+  const s=document.getElementById('f-cat');
+  s.innerHTML=(cats[currentType]||[]).map(c=>`<option value="${c.n}">${c.e} ${c.n}</option>`).join('');
+}
+
+// ── ADD TX ──
+function addTx(){
+  const importo=parseFloat(document.getElementById('f-importo').value);
+  const desc=document.getElementById('f-desc').value.trim();
+  const cat=document.getElementById('f-cat').value;
+  const data=document.getElementById('f-data').value;
+  const note=document.getElementById('f-note').value.trim();
+  if(!desc||isNaN(importo)||importo<=0||!data){alert('Inserisci importo, descrizione e data.');return;}
+  txs.unshift({id:Date.now(),type:currentType,importo,desc,cat,data,note});
+  save();
+  document.getElementById('f-importo').value='';
+  document.getElementById('f-desc').value='';
+  document.getElementById('f-note').value='';
+  renderHome();
+  document.querySelector('.tab').click();
+}
+function deleteTx(id){
+  if(!confirm('Eliminare?'))return;
+  txs=txs.filter(t=>t.id!==id);save();renderHome();
+}
+
+// ── HOME ──
+function renderHome(){
+  const inn=txs.filter(t=>t.type==='entrata').reduce((s,t)=>s+t.importo,0);
+  const out=txs.filter(t=>t.type==='uscita').reduce((s,t)=>s+t.importo,0);
+  const bal=inn-out;
+  const sv=document.getElementById('saldo-val');
+  sv.textContent=Math.abs(bal).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+  sv.className='saldo-number'+(bal<0?' neg':'');
+  document.getElementById('sub-in').textContent=fmtS(inn);
+  document.getElementById('sub-out').textContent=fmtS(out);
+  document.getElementById('tot-in').textContent=fmtS(inn);
+  document.getElementById('tot-out').textContent=fmtS(out);
+  document.getElementById('tx-count').textContent=txs.length+' voci';
+  renderSparkline();
+  const list=document.getElementById('home-tx-list');
+  const recent=txs.slice(0,8);
+  if(!recent.length){list.innerHTML='<div class="empty"><div class="empty-icon">⬡</div><p>Nessun movimento.<br>Aggiungi il primo!</p></div>';return;}
+  list.innerHTML=recent.map(t=>{
+    const d=new Date(t.data).toLocaleDateString('it-IT',{day:'2-digit',month:'short'});
+    const sign=t.type==='entrata'?'+':'-';
+    return `<div class="tx-item ${t.type}">
+      <div class="tx-icon ${t.type}">${getE(t.cat,t.type)}</div>
+      <div class="tx-body"><div class="tx-desc">${t.desc}</div><div class="tx-cat">${t.cat}${t.note?' · '+t.note:''}</div></div>
+      <div class="tx-right"><div class="tx-amount ${t.type}">${sign}${fmt(t.importo)}</div><div class="tx-date">${d}</div></div>
+      <button class="tx-del" onclick="deleteTx(${t.id})">×</button>
+    </div>`;
+  }).join('');
+}
+
+function renderSparkline(){
+  const months=[];const netData=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date();d.setMonth(d.getMonth()-i);
+    const y=d.getFullYear(),m=d.getMonth();
+    months.push(d.toLocaleDateString('it-IT',{month:'short'}));
+    const mt=txs.filter(t=>{const td=new Date(t.data);return td.getFullYear()===y&&td.getMonth()===m;});
+    const net=mt.filter(t=>t.type==='entrata').reduce((s,t)=>s+t.importo,0)-mt.filter(t=>t.type==='uscita').reduce((s,t)=>s+t.importo,0);
+    netData.push(Math.round(net));
+  }
+  const last=netData[netData.length-1]||0,prev=netData[netData.length-2]||0;
+  const pct=prev!==0?Math.round(((last-prev)/Math.abs(prev))*100):0;
+  const badge=document.getElementById('trend-badge');
+  badge.textContent=(pct>=0?'+':'')+pct+'%';
+  badge.style.color=pct>=0?'var(--c1)':'var(--c3)';
+  badge.style.background=pct>=0?'rgba(0,255,178,0.1)':'rgba(255,107,107,0.1)';
+  if(charts.spark)charts.spark.destroy();
+  const grad=document.getElementById('chart-spark').getContext('2d').createLinearGradient(0,0,0,110);
+  grad.addColorStop(0,'rgba(0,255,178,0.3)');grad.addColorStop(1,'rgba(0,255,178,0)');
+  charts.spark=new Chart(document.getElementById('chart-spark'),{
+    type:'line',
+    data:{labels:months,datasets:[{data:netData,borderColor:'#00FFB2',borderWidth:2,pointRadius:3,pointBackgroundColor:'#00FFB2',fill:true,backgroundColor:grad,tension:0.4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>'€'+v.raw.toLocaleString('it-IT')}}},scales:{x:{ticks:{color:'rgba(255,255,255,0.3)',font:{size:10,family:'Space Mono'}},grid:{display:false}},y:{ticks:{color:'rgba(255,255,255,0.3)',font:{size:10},callback:v=>'€'+v.toLocaleString('it-IT')},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+}
+
+// ── STATS ──
+const COUT=['#f87171','#fb923c','#fbbf24','#a78bfa','#60a5fa','#f472b6','#34d399','#94a3b8','#c084fc','#38bdf8'];
+const CIN=['#4ade80','#34d399','#6ee7b7','#a7f3d0','#bbf7d0','#86efac','#d1fae5'];
+
+function renderStats(){
+  const now=new Date();
+  document.getElementById('stats-period').textContent=now.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+  const inn=txs.filter(t=>t.type==='entrata').reduce((s,t)=>s+t.importo,0);
+  const out=txs.filter(t=>t.type==='uscita').reduce((s,t)=>s+t.importo,0);
+  const outTxs=txs.filter(t=>t.type==='uscita');
+  document.getElementById('st-entrate').textContent=fmtS(inn);
+  document.getElementById('st-uscite').textContent=fmtS(out);
+  document.getElementById('st-txcount').textContent=txs.length;
+  document.getElementById('st-media').textContent=outTxs.length?fmtS(out/outTxs.length):'€0';
+  renderBar();renderPie('uscita','chart-pie-out','legend-out',COUT);renderPie('entrata','chart-pie-in','legend-in',CIN);renderTop();
+}
+
+function renderBar(){
+  const months=[],inD=[],outD=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date();d.setMonth(d.getMonth()-i);
+    const y=d.getFullYear(),m=d.getMonth();
+    months.push(d.toLocaleDateString('it-IT',{month:'short'}));
+    const mt=txs.filter(t=>{const td=new Date(t.data);return td.getFullYear()===y&&td.getMonth()===m;});
+    inD.push(Math.round(mt.filter(t=>t.type==='entrata').reduce((s,t)=>s+t.importo,0)));
+    outD.push(Math.round(mt.filter(t=>t.type==='uscita').reduce((s,t)=>s+t.importo,0)));
+  }
+  if(charts.bar)charts.bar.destroy();
+  charts.bar=new Chart(document.getElementById('chart-bar'),{
+    type:'bar',
+    data:{labels:months,datasets:[
+      {label:'Entrate',data:inD,backgroundColor:'rgba(0,255,178,0.6)',borderRadius:6,borderSkipped:false},
+      {label:'Uscite',data:outD,backgroundColor:'rgba(255,107,107,0.6)',borderRadius:6,borderSkipped:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      x:{ticks:{color:'rgba(255,255,255,0.35)',font:{size:10,family:'Space Mono'}},grid:{display:false}},
+      y:{ticks:{color:'rgba(255,255,255,0.35)',font:{size:10},callback:v=>'€'+v.toLocaleString('it-IT')},grid:{color:'rgba(255,255,255,0.04)'}}
+    }}
+  });
+}
+
+function renderPie(type,canvasId,legendId,colors){
+  const totals={};
+  txs.filter(t=>t.type===type).forEach(t=>{totals[t.cat]=(totals[t.cat]||0)+t.importo;});
+  const labels=Object.keys(totals);const data=labels.map(l=>Math.round(totals[l]));
+  const total=data.reduce((s,v)=>s+v,0);
+  if(charts[canvasId])charts[canvasId].destroy();
+  if(!labels.length){document.getElementById(legendId).innerHTML='<span style="color:var(--muted);font-size:12px;">Nessun dato</span>';return;}
+  charts[canvasId]=new Chart(document.getElementById(canvasId),{
+    type:'doughnut',
+    data:{labels,datasets:[{data,backgroundColor:colors.slice(0,labels.length),borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'68%'}
+  });
+  document.getElementById(legendId).innerHTML=labels.map((l,i)=>{
+    const pct=total?Math.round((totals[l]/total)*100):0;
+    return `<div class="legend-item"><span class="legend-dot" style="background:${colors[i]||'#888'}"></span><span class="legend-name">${l}</span><span class="legend-pct" style="color:${colors[i]||'#888'}">${pct}%</span></div>`;
+  }).join('');
+}
+
+function renderTop(){
+  const totals={};
+  txs.filter(t=>t.type==='uscita').forEach(t=>{totals[t.cat]=(totals[t.cat]||0)+t.importo;});
+  const entries=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const max=entries.length?entries[0][1]:1;
+  const el=document.getElementById('top-cats');
+  if(!entries.length){el.innerHTML='<div style="color:var(--muted);font-size:13px;">Nessun dato</div>';return;}
+  el.innerHTML=entries.map(([cat,val],i)=>`
+    <div class="top-cat">
+      <div class="top-cat-rank">${i+1}</div>
+      <div class="top-cat-emoji">${getE(cat,'uscita')}</div>
+      <div class="top-cat-info">
+        <div class="top-cat-name">${cat}</div>
+        <div class="top-cat-bar"><div class="top-cat-fill" style="width:${Math.round((val/max)*100)}%;background:${COUT[i]||'var(--c3)'};box-shadow:0 0 6px ${COUT[i]||'var(--c3)'}44;"></div></div>
+      </div>
+      <div class="top-cat-val" style="color:${COUT[i]||'var(--c3)'};">${fmt(val)}</div>
+    </div>`).join('');
+}
+
+// ── CATEGORIE ──
+function setNCType(t){
+  newCatType=t;
+  document.getElementById('nc-in').className='nc-typebtn'+(t==='entrata'?' on-in':'');
+  document.getElementById('nc-out').className='nc-typebtn'+(t==='uscita'?' on-out':'');
+}
+function addCat(){
+  const e=document.getElementById('nc-emoji').value.trim()||'🏷️';
+  const n=document.getElementById('nc-name').value.trim();
+  if(!n){alert('Inserisci il nome.');return;}
+  cats[newCatType].push({e,n});save();
+  document.getElementById('nc-emoji').value='';document.getElementById('nc-name').value='';
+  renderCats();updateSel();
+}
+function deleteCat(type,name){
+  if(!confirm(`Eliminare "${name}"?`))return;
+  cats[type]=cats[type].filter(c=>c.n!==name);save();renderCats();updateSel();
+}
+function renderCats(){
+  const all=[...cats.entrata.map(c=>({...c,t:'entrata'})),...cats.uscita.map(c=>({...c,t:'uscita'}))];
+  document.getElementById('cat-list').innerHTML=all.map(c=>`
+    <div class="cat-item">
+      <span class="cat-item-emoji">${c.e}</span>
+      <span class="cat-item-name">${c.n}</span>
+      <span class="cat-item-type ${c.t==='entrata'?'in':'out'}">${c.t==='entrata'?'Entrata':'Uscita'}</span>
+      <button class="cat-del" onclick="deleteCat('${c.t}','${c.n}')">×</button>
+    </div>`).join('');
+}
+function clearAll(){
+  if(!confirm('Eliminare TUTTI i dati?'))return;
+  txs=[];cats=JSON.parse(JSON.stringify(DEFAULT_CATS));save();renderHome();renderCats();updateSel();
+}
+
+// ── INIT ──
+document.getElementById('f-data').value=new Date().toISOString().split('T')[0];
+updateSel();renderHome();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+</script>
+</body>
+</html>
